@@ -1333,16 +1333,22 @@
         .join("");
     }
 
-    function reviewVolunteer(volId, status) {
-      const actor = getCurrentUser();
-      if (actor.role !== "ผู้กำกับนักศึกษาวิชาทหาร") return;
-      const item = state.volunteers.find((v) => v.id === volId);
-      if (!item) return;
-      item.status = status;
-      saveState();
-      updatePendingBadge();
-      renderVolunteers();
-    }
+  function reviewVolunteer(volId, status) {
+  const actor = getCurrentUser();
+  if (!actor || actor.role !== "ผู้กำกับนักศึกษาวิชาทหาร") {
+    alert("เฉพาะผู้กำกับนักศึกษาวิชาทหารเท่านั้นที่อนุมัติได้");
+    return;
+  }
+  const item = state.volunteers.find((v) => String(v.id) === String(volId));
+  if (!item) {
+    alert("ไม่พบรายการจิตอาสานี้ในระบบ");
+    return;
+  }
+  item.status = status;
+  saveState();
+  updatePendingBadge();
+  renderVolunteers();
+}
 
     // PROFILE
     function renderProfile() {
