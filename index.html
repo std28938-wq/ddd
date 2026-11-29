@@ -1674,33 +1674,40 @@
 
   let isApplyingRemote = false;
 
+  // ตรวจจับว่าตอนนี้ผู้ใช้เปิดหน้าไหนอยู่จาก section ที่ไม่ได้ซ่อน
+  function getCurrentOpenPage() {
+    const pages = ["attendance", "addCadet", "volunteer", "profile", "manage"];
+    for (const p of pages) {
+      const el = document.getElementById("page" + p.charAt(0).toUpperCase() + p.slice(1));
+      if (el && !el.classList.contains("hidden")) {
+        return p;
+      }
+    }
+    return "attendance";
+  }
+
   onValue(dbRef, (snapshot) => {
     const remote = snapshot.val();
     if (!remote || typeof state === "undefined") return;
 
     isApplyingRemote = true;
     try {
-      const prevTab = state.activeTab || state.currentTab || state.tab;
-      const prevUserId = state.currentUserId || (state.currentUser && state.currentUser.id);
+      const openPage = getCurrentOpenPage();
 
       if (Array.isArray(remote.users)) state.users = remote.users;
       if (Array.isArray(remote.volunteers)) state.volunteers = remote.volunteers;
-      if (remote.attendance && typeof remote.attendance === "object") {
-        state.attendance = remote.attendance;
-      }
-
-      if (prevTab) {
-        if ("activeTab" in state) state.activeTab = prevTab;
-        if ("currentTab" in state) state.currentTab = prevTab;
-        if ("tab" in state) state.tab = prevTab;
-      }
-      if (prevUserId && Array.isArray(state.users)) {
-        const me = state.users.find((u) => u.id === prevUserId);
-        if (me && "currentUser" in state) state.currentUser = me;
+      if (remote.lastConfirm && typeof remote.lastConfirm === "object") {
+        state.lastConfirm = remote.lastConfirm;
       }
 
       if (typeof saveState === "function") saveState();
-      if (typeof renderApp === "function") renderApp();
+      if (typeof renderApp === "function") {
+        renderApp();
+        // สลับกลับไปหน้าที่เปิดค้างไว้ทันที ไม่ให้เด้งกลับหน้าเช็คชื่อ
+        if (getCurrentUser() && typeof switchPage === "function" && openPage !== "attendance") {
+          switchPage(openPage);
+        }
+      }
     } finally {
       isApplyingRemote = false;
     }
@@ -1714,7 +1721,7 @@
         set(dbRef, {
           users: state.users || [],
           volunteers: state.volunteers || [],
-          attendance: state.attendance || {},
+          lastConfirm: state.lastConfirm || { morning: null, evening: null },
           updatedAt: Date.now()
         }).catch((err) => console.error("บันทึก Firebase ไม่สำเร็จ:", err));
       }
