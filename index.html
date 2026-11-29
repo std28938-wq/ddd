@@ -1680,11 +1680,25 @@
 
     isApplyingRemote = true;
     try {
+      const prevTab = state.activeTab || state.currentTab || state.tab;
+      const prevUserId = state.currentUserId || (state.currentUser && state.currentUser.id);
+
       if (Array.isArray(remote.users)) state.users = remote.users;
       if (Array.isArray(remote.volunteers)) state.volunteers = remote.volunteers;
       if (remote.attendance && typeof remote.attendance === "object") {
         state.attendance = remote.attendance;
       }
+
+      if (prevTab) {
+        if ("activeTab" in state) state.activeTab = prevTab;
+        if ("currentTab" in state) state.currentTab = prevTab;
+        if ("tab" in state) state.tab = prevTab;
+      }
+      if (prevUserId && Array.isArray(state.users)) {
+        const me = state.users.find((u) => u.id === prevUserId);
+        if (me && "currentUser" in state) state.currentUser = me;
+      }
+
       if (typeof saveState === "function") saveState();
       if (typeof renderApp === "function") renderApp();
     } finally {
@@ -1708,7 +1722,7 @@
     };
   }
 
-console.log("ซิงก์ Firebase สำเร็จ!");
+  console.log("ซิงก์ Firebase สำเร็จ!");
 </script>
 </body>
 </html>
